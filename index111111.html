@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Guru</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f2f4f8;
+  margin: 0;
+  padding: 15px;
+}
+
+.card {
+  background: #fff;
+  max-width: 550px;
+  margin: auto;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  position: relative;
+}
+
+.top-img {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #2563eb;
+}
+
+h2 { text-align: center; }
+
+input, select, button, textarea {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover { background: #1e40af; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  font-size: 12px;
+}
+
+th, td {
+  border: 1px solid #ddd;
+  padding: 6px;
+  text-align: center;
+}
+
+th { background: #e5e7eb; }
+
+.hidden { display: none; }
+
+.preview-img {
+  width: 60px;
+  margin-top: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="card" id="login">
+  <h2>Login Guru</h2>
+  <input type="text" id="user" placeholder="Username">
+  <input type="password" id="pass" placeholder="Password">
+  <button onclick="loginGuru()">Login</button>
+  <p style="font-size:12px;text-align:center;">Username: furqon, lulu, bapak, mama | Password: 1234</p>
+</div>
+
+<!-- ABSENSI -->
+<div class="card hidden" id="absensi">
+  <!-- FOTO KANAN ATAS -->
+   
+  <h2>Absensi Guru</h2>
+
+  <input type="text" id="nama" placeholder="Nama Siswa">
+  <input type="text" id="kelas" placeholder="Kelas">
+
+  <select id="status">
+    <option>Hadir</option>
+    <option>Izin</option>
+    <option>Sakit</option>
+    <option>Alpa</option>
+  </select>
+
+  <textarea id="catatan" placeholder="Catatan Guru"></textarea>
+
+  <!-- Upload Bukti -->
+  <label>Upload Bukti Sakit:</label>
+  <input type="file" id="bukti" accept="image/*">
+  <img id="preview" class="preview-img">
+
+  <button onclick="tambahAbsensi()">Simpan Absensi</button>
+  <button onclick="exportExcel()" style="background:green;">Export ke Excel</button>
+  <button onclick="logout()" style="background:#dc2626;">Logout</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama</th>
+        <th>Kelas</th>
+        <th>Status</th>
+        <th>Tanggal</th>
+      </tr>
+    </thead>
+    <tbody id="tabel"></tbody>
+  </table>
+</div>
+
+<script>
+
+const akunGuru = [
+  {user:'furqon', pass:'1234'},
+  {user:'lulu', pass:'1234'},
+  {user:'bapak', pass:'1234'},
+  {user:'mama', pass:'1234'}
+];
+
+let data = JSON.parse(localStorage.getItem('absensiGuru')) || [];
+let buktiBase64 = "";
+
+document.getElementById('bukti').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  const reader = new FileReader();
+  reader.onload = function(){
+    buktiBase64 = reader.result;
+    document.getElementById('preview').src = buktiBase64;
+  }
+  if(file) reader.readAsDataURL(file);
+});
+
+function loginGuru(){
+  const u = user.value;
+  const p = pass.value;
+
+  const found = akunGuru.find(a => a.user === u && a.pass === p);
+
+  if(found){
+    login.classList.add('hidden');
+    absensi.classList.remove('hidden');
+    render();
+  } else {
+    alert("Login salah!");
+  }
+}
+
+function logout(){
+  absensi.classList.add('hidden');
+  login.classList.remove('hidden');
+}
+
+function tambahAbsensi(){
+  const nama = document.getElementById('nama').value;
+  const kelas = document.getElementById('kelas').value;
+  const status = document.getElementById('status').value;
+  const catatan = document.getElementById('catatan').value;
+  const tanggal = new Date().toLocaleString();
+
+  if(!nama || !kelas){
+    alert("Nama & kelas wajib diisi");
+    return;
+  }
+
+  data.push({nama, kelas, status, catatan, tanggal, bukti:buktiBase64});
+  localStorage.setItem('absensiGuru', JSON.stringify(data));
+
+  document.getElementById('nama').value="";
+  document.getElementById('kelas').value="";
+  document.getElementById('catatan').value="";
+  document.getElementById('preview').src="";
+  buktiBase64="";
+
+  render();
+}
+
+function render(){
+  const tabel = document.getElementById('tabel');
+  tabel.innerHTML = "";
+  data.forEach((d,i)=>{
+    const r = tabel.insertRow();
+    r.insertCell(0).innerText = i+1;
+    r.insertCell(1).innerText = d.nama;
+    r.insertCell(2).innerText = d.kelas;
+    r.insertCell(3).innerText = d.status;
+    r.insertCell(4).innerText = d.tanggal;
+  });
+}
+
+function exportExcel(){
+  let csv = "No,Nama,Kelas,Status,Tanggal\n";
+  data.forEach((d,i)=>{
+    csv += `${i+1},${d.nama},${d.kelas},${d.status},${d.tanggal}\n`;
+  });
+
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "absensi_guru.csv";
+  a.click();
+}
+
+function hubungiWA() {
+  const nomor = "6283826300875"; 
+  const pesan = encodeURIComponent("Halo, saya ingin melaporkan error di sistem Absensi Guru.");
+  window.open(`https://wa.me/${nomor}?text=${pesan}`, "_blank");
+}
+
+</script>
+<style>
+  .help-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #25D366;
+  color: white;
+  font-size: 22px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  z-index: 999;
+}
+
+.help-btn:hover {
+  background: #1ebe5d;
+}
+</style>
+<button class="help-btn" onclick="hubungiWA()">?</button>
+</body>
+</html>
